@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>Java OOP Architect v13.0</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Rubik:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: #1e293b;
+            --border: #334155;
+            --neon-blue: #38bdf8;
+            --neon-green: #4ade80;
+            --neon-pink: #f472b6;
+            --neon-purple: #c084fc;
+            --neon-orange: #fbbf24;
+            --text-main: #f1f5f9;
+            --tree-line: #64748b;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Rubik', sans-serif;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            background: #020617;
+            border-bottom: 2px solid var(--neon-blue);
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+        }
+        h1 { font-size: 1.2rem; letter-spacing: 1px; color: #fff; text-transform: uppercase; }
+
+        .workspace { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .top-section { flex: 2; display: flex; border-bottom: 4px solid #000; overflow: hidden; }
+
+        .code-panel { flex: 1; background: #282a36; border-left: 1px solid var(--border); display: flex; flex-direction: column; max-width: 40%; }
+        .panel-header { background: #44475a; padding: 8px 15px; font-size: 0.8rem; color: #8be9fd; border-bottom: 1px solid #6272a4; font-family: 'JetBrains Mono'; font-weight: bold; }
+        .code-content { flex: 1; padding: 15px; overflow-y: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; direction: ltr; line-height: 1.5; color: #f8f8f2; white-space: pre; }
+
+        .stage-panel { flex: 1.5; background: radial-gradient(circle at center, #334155 0%, #0f172a 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+        canvas { filter: drop-shadow(0 10px 20px rgba(0,0,0,0.6)); }
+        .overlay { position: absolute; top: 20px; font-family: 'JetBrains Mono'; color: var(--neon-green); font-size: 1.5rem; text-shadow: 0 0 10px rgba(0,0,0,0.8); opacity: 0; transition: 0.3s; }
+
+        .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; width: 95%; padding: 10px; background: rgba(0,0,0,0.5); border-radius: 8px; }
+        
+        .btn { 
+            background: rgba(255,255,255,0.05); border: 1px solid #475569; color: #cbd5e1; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-family: 'JetBrains Mono'; font-size: 11px; transition: all 0.2s; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; 
+        }
+        .btn:hover { background: var(--neon-blue); color: #000; }
+        .btn-void { border-left: 3px solid var(--neon-blue); }
+        .btn-return { border-left: 3px solid var(--neon-pink); }
+        .btn-glowing { background: var(--neon-green) !important; color: #000 !important; box-shadow: 0 0 20px var(--neon-green); border-color: #fff !important; transform: scale(1.05); font-weight: bold; z-index: 100; }
+
+        .code-method { padding: 2px 0; border-left: 3px solid transparent; transition: background 0.3s; }
+        .code-highlight { background-color: rgba(80, 250, 123, 0.2); border-left: 3px solid #50fa7b; }
+
+        .uml-panel { flex: 1.2; background: #e2e8f0; overflow: auto; padding: 40px; direction: ltr; display: flex; justify-content: center; align-items: flex-start; }
+
+        .tree { display: flex; justify-content: center; }
+        .tree ul { padding-top: 20px; position: relative; transition: all 0.5s; display: flex; justify-content: center; }
+        .tree li { text-align: center; list-style-type: none; position: relative; padding: 20px 10px 0 10px; transition: all 0.5s; }
+        .tree li::before, .tree li::after { content: ''; position: absolute; top: 0; right: 50%; border-top: 2px solid var(--tree-line); width: 50%; height: 20px; }
+        .tree li::after { right: auto; left: 50%; border-left: 2px solid var(--tree-line); }
+        .tree li:only-child::after, .tree li:only-child::before { display: none; }
+        .tree li:only-child { padding-top: 0; }
+        .tree li:first-child::before, .tree li:last-child::after { border: 0 none; }
+        .tree li:last-child::before { border-right: 2px solid var(--tree-line); border-radius: 0 5px 0 0; }
+        .tree li:first-child::after { border-radius: 5px 0 0 0; }
+        .tree ul ul::before { content: ''; position: absolute; top: 0; left: 50%; border-left: 2px solid var(--tree-line); width: 0; height: 20px; }
+
+        .uml-card { background: #fff; border: 2px solid #334155; width: 180px; text-align: left; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); cursor: pointer; transition: 0.2s; position: relative; z-index: 10; display: inline-block; }
+        .uml-card:hover { transform: translateY(-3px); border-color: var(--neon-blue); }
+        .uml-card.active { border-color: var(--neon-green); box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.3); }
+        .uml-head { background: #334155; color: #fff; padding: 8px; text-align: center; font-weight: bold; font-size: 12px; border-bottom: 2px solid #000; }
+        .uml-head.root { background: #475569; }
+        .uml-head.l1 { background: #2563eb; }
+        .uml-head.l2 { background: #db2777; }
+        .uml-body { padding: 8px; font-family: 'JetBrains Mono'; font-size: 10px; color: #333; border-bottom: 1px solid #cbd5e1; line-height: 1.4; background: #fff; }
+        .uml-body:last-child { border-bottom: none; }
+
+        .kw { color: #ff79c6; font-weight: bold; } 
+        .type { color: #8be9fd; font-style: italic; } 
+        .str { color: #f1fa8c; } 
+        .mth { color: #50fa7b; } 
+        .field { color: #ffb86c; } 
+        .anno { color: #bd93f9; } 
+        .comm { color: #6272a4; font-style: italic; } 
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Java OOP Architect <span style="font-size:0.6em; color:var(--neon-green)">v13.0</span></h1>
+        <div style="font-size:0.8rem; color:#94a3b8;">Real Audio Synthesis • Clean Code View</div>
+    </header>
+
+    <div class="workspace">
+        <div class="top-section">
+            <div class="code-panel">
+                <div class="panel-header" id="filename">Vehicle.java</div>
+                <div class="code-content" id="codeView"></div>
+            </div>
+
+            <div class="stage-panel">
+                <h2 id="stageTitle" style="position:absolute; top:10px; font-size:6rem; color:rgba(255,255,255,0.03); margin:0; pointer-events:none;">Vehicle</h2>
+                <div id="overlay" class="overlay">Action!</div>
+                <canvas id="canvas" width="600" height="300"></canvas>
+                <div class="controls" id="btnContainer"></div>
+            </div>
+        </div>
+
+        <div class="uml-panel">
+            <div class="tree" id="umlRoot"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- REALISTIC AUDIO ENGINE (Synthesis) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // 1. Realistic Engine Rumble (Noise Filtered)
+        function playEngineRumble() {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            
+            // Create buffer for noise
+            const bufferSize = audioCtx.sampleRate * 1.0; // 1 sec
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            // Filter to make it low rumble
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 150; 
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.8);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start();
+            noise.stop(audioCtx.currentTime + 0.8);
+        }
+
+        // 2. Realistic Horn (Two Tones)
+        function playCarHorn() {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc1 = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc1.type = 'sawtooth';
+            osc1.frequency.value = 400; // Tone A
+            osc2.type = 'sawtooth';
+            osc2.frequency.value = 500; // Tone B (Major Third)
+
+            osc1.connect(gain);
+            osc2.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.4);
+
+            osc1.start(); osc2.start();
+            osc1.stop(audioCtx.currentTime + 0.4);
+            osc2.stop(audioCtx.currentTime + 0.4);
+        }
+
+        // 3. Truck Horn (Deep)
+        function playTruckHorn() {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'square';
+            osc.frequency.value = 100; // Low
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.6);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.6);
+        }
+
+        // 4. Siren (Modulated)
+        function playSiren() {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            const now = audioCtx.currentTime;
+            osc.frequency.setValueAtTime(600, now);
+            osc.frequency.linearRampToValueAtTime(1200, now + 0.5);
+            osc.frequency.linearRampToValueAtTime(600, now + 1.0);
+            
+            gain.gain.value = 0.2;
+            osc.start();
+            osc.stop(now + 1.0);
+        }
+
+        // 5. Boat Horn (Foghorn)
+        function playBoatHorn() {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = 120; 
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.5);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 1.5);
+        }
+
+        function playSound(action, vehicleType) {
+            if (action === 'siren') {
+                playSiren();
+            } else if (action === 'honk' || action === 'honkBig') {
+                if (vehicleType.includes('Truck') || vehicleType.includes('Monster')) playTruckHorn();
+                else if (vehicleType.includes('Boat') || vehicleType.includes('Yacht') || vehicleType.includes('Sub')) playBoatHorn();
+                else playCarHorn();
+            } else if (action === 'drive' || action === 'moveFast') {
+                playEngineRumble();
+            } else {
+                // UI Click
+                if(audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = 800;
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+            }
+        }
+
+        // --- DATA SCHEMA ---
+        const schema = {
+            Vehicle: {
+                parent: null, level: 'root', color: "#64748b",
+                fields: ["private int id", "private String model", "private FuelType fuel"],
+                methods: [
+                    {d: "public void drive()", c: 'System.out.println("Moving...");', a: "drive", r: "void"},
+                    {d: "public void stop()", c: 'System.out.println("Stopping...");', a: "stop", r: "void"},
+                    {d: "public void turnLeft()", c: 'System.out.println("Turning L");', a: "turnL", r: "void"},
+                    {d: "public void turnRight()", c: 'System.out.println("Turning R");', a: "turnR", r: "void"},
+                    {d: "public void refuel()", c: 'this.fuel = FuelType.FULL;', a: "pulse", r: "void"},
+                    {d: "public void repaint()", c: 'System.out.println("Painting");', a: "pulse", r: "void"},
+                    {d: "public boolean isEngineOn()", c: 'return engineOn;', a: "log", r: "boolean"},
+                    {d: "public int getId()", c: 'return this.id;', a: "log", r: "int"},
+                    {d: "public double getSpeed()", c: 'return this.speed;', a: "log", r: "double"},
+                    {d: "public void printInfo()", c: 'System.out.println("ID:" + id);', a: "log", r: "void"}
+                ]
+            },
+            Car: {
+                parent: "Vehicle", level: 'l1', color: "#3b82f6",
+                fields: ["private int doors", "private boolean isSedan", "private boolean acOn"],
+                methods: [
+                    {d: "public void drive()", override:true, c: 'System.out.println("Driving on road");', a: "drive", r: "void"},
+                    {d: "public void honk()", c: 'System.out.println("Beep Beep!");', a: "honk", r: "void"},
+                    {d: "public void openTrunk()", c: 'this.trunkOpen = true;', a: "openTrunk", r: "void"},
+                    {d: "public void closeTrunk()", c: 'this.trunkOpen = false;', a: "closeTrunk", r: "void"},
+                    {d: "public void toggleAC()", c: 'this.acOn = !this.acOn;', a: "pulse", r: "void"},
+                    {d: "public void lockDoors()", c: 'System.out.println("Locked.");', a: "shake", r: "void"},
+                    {d: "public void park()", c: 'System.out.println("Parking...");', a: "stop", r: "void"},
+                    {d: "public void drift()", c: 'System.out.println("Skrrrt!");', a: "drift", r: "void"},
+                    {d: "public boolean isFamilyCar()", c: 'return doors >= 4;', a: "log", r: "boolean"},
+                    {d: "public void printInfo()", override:true, c: 'super.printInfo();\nSystem.out.println("Doors:" + doors);', a: "log", r: "void"}
+                ]
+            },
+            Truck: {
+                parent: "Vehicle", level: 'l1', color: "#f59e0b",
+                fields: ["private double load", "private int axles", "private boolean trailer"],
+                methods: [
+                    {d: "public void drive()", override:true, c: 'System.out.println("Truck driving heavy...");', a: "drive", r: "void"},
+                    {d: "public void honk()", override:true, c: 'System.out.println("HONK HONK!");', a: "honkBig", r: "void"},
+                    {d: "public void loadCargo()", c: 'this.load += 100;', a: "squash", r: "void"},
+                    {d: "public void dump()", c: 'System.out.println("Dumping...");', a: "dump", r: "void"},
+                    {d: "public void attachTrailer()", c: 'this.trailer = true;', a: "log", r: "void"},
+                    {d: "public void detachTrailer()", c: 'this.trailer = false;', a: "log", r: "void"},
+                    {d: "public void checkBrakes()", c: 'System.out.println("Hiss...");', a: "shake", r: "void"},
+                    {d: "public void sleepInCab()", c: 'System.out.println("Zzz...");', a: "stop", r: "void"},
+                    {d: "public double weigh()", c: 'return this.load + 5000;', a: "log", r: "double"},
+                    {d: "public void printInfo()", override:true, c: 'super.printInfo();\nSystem.out.println("Load:" + load);', a: "log", r: "void"}
+                ]
+            },
+            Boat: {
+                parent: "Vehicle", level: 'l1', color: "#06b6d4",
+                fields: ["private double draft", "private boolean hasSails", "private boolean anchor"],
+                methods: [
+                    {d: "public void drive()", override:true, c: 'System.out.println("Floating...");', a: "drive", r: "void"},
+                    {d: "public void dropAnchor()", c: 'this.anchor = true;', a: "anchor", r: "void"},
+                    {d: "public void raiseAnchor()", c: 'this.anchor = false;', a: "log", r: "void"},
+                    {d: "public void hoistSail()", c: 'System.out.println("Sails up");', a: "ladderUp", r: "void"},
+                    {d: "public void row()", c: 'System.out.println("Rowing");', a: "shake", r: "void"},
+                    {d: "public void fish()", c: 'System.out.println("Fishing...");', a: "pulse", r: "void"},
+                    {d: "public void soundHorn()", c: 'System.out.println("Fog horn");', a: "honk", r: "void"},
+                    {d: "public void dock()", c: 'System.out.println("Docking");', a: "stop", r: "void"},
+                    {d: "public double getDraft()", c: 'return this.draft;', a: "log", r: "double"},
+                    {d: "public void printInfo()", override:true, c: 'super.printInfo();\nSystem.out.println("Draft:" + draft);', a: "log", r: "void"}
+                ]
+            },
+            Tesla: {
+                parent: "Car", level: 'l2', color: "#e2e8f0",
+                fields: ["private int battery", "private String version", "private boolean autoPilot"],
+                methods: [
+                    {d: "public void drive()", override:true, c: 'System.out.println("Silent...");', a: "drive", r: "void"},
+                    {d: "public void engageAutoPilot()", c: 'this.autoPilot = true;', a: "drive", r: "void"},
+                    {d: "public void superCharge()", c: 'this.battery = 100;', a: "charge", r: "void"},
+                    {d: "public void summon()", c: 'System.out.println("Coming");', a: "moveSlow", r: "void"},
+                    {d: "public void updateSoftware()", c: 'System.out.println("Updating");', a: "pulse", r: "void"},
+                    {d: "public void openFrunk()", c: 'System.out.println("Front Open");', a: "openTrunk", r: "void"},
+                    {d: "public void danceMode()", c: 'System.out.println("Dancing!");', a: "dance", r: "void"},
+                    {d: "public void sentryMode()", c: 'System.out.println("Recording");', a: "log", r: "void"},
+                    {d: "public int getRange()", c: 'return battery * 5;', a: "log", r: "int"},
+                    {d: "public void printInfo()", override:true, c: 'super.printInfo();\nSystem.out.println("Battery:" + battery);', a: "log", r: "void"}
+                ]
+            },
+            RacingCar: {
+                parent: "Car", level: 'l2', color: "#ef4444",
+                fields: ["private boolean nitro", "private int spoilerSize", "private double lapTime"],
+                methods: [
+                    {d: "public void drive()", override:true, c: 'System.out.println("VROOOOM!");', a: "moveFast", r: "void"},
+                    {d: "public void activateNitro()", c: 'this.nitro = true;', a: "moveFast", r: "void"},
+                    {d: "public void pitStop()", c: 'System.out.println("Tires changed");', a: "stop", r: "void"},
+                    {d: "public void openDRS()", c: 'System.out.println("Wing flat");', a: "pulse", r: "void"},
+                    {d: "public void launchControl()", c: 'System.out.println("3..2..1..GO");', a: "jump", r: "void"},
+                    {d: "public void shiftGear()", c: 'System.out.println("Gear UP");', a: "shake", r: "void"},
+                    {d: "public void brakeHard()", c: 'System.out.println("Screech!");', a: "stop", r: "void"},
+                    {d: "public void celebrate()", c: 'System.out.println("Donuts!");', a: "spin", r: "void"},
+                    {d: "public double getBestLap()", c: 'return 1.24;', a: "log", r: "double"},
+                    {d: "public void printInfo()", override:true, c: 'super.printInfo();\nSystem.out.println("Lap:" + lapTime);', a: "log", r: "void"}
+                ]
+            },
+            FireTruck: {
+                parent: "Truck", level: 'l2', color: "#dc2626",
+                fields: ["private int water", "private boolean sirenOn", "private int hoseLen"],
+                methods: [
+                    {d: "public void siren()", c: 'this.sirenOn = !this.sirenOn;', a: "siren", r: "void"},
+                    {d: "public void sprayWater()", c: 'System.out.println("Spraying!");', a: "spray", r: "void"},
+                    {d: "public void extendLadder()", c: 'System.out.println("Ladder UP");', a: "ladderUp", r: "void"},
+                    {d: "public void retractLadder()", c: 'System.out.println("Ladder DOWN");', a: "ladderDown", r: "void"},
+                    {d: "public void driveFast()", c: 'System.out.println("Emergency!");', a: "moveFast", r: "void"},
+                    {d: "public void connectHose()", c: 'System.out.println("Connected");', a: "log", r: "void"},
+                    {d: "public void fillTank()", c: 'this.water = 1000;', a: "pulse", r: "void"},
+                    {d: "public void rescueCat()", c: 'System.out.println("Saved");', a: "jump", r: "void"},
+                    {d: "public int checkPressure()", c: 'return 500;', a: "log", r: "int"},
+                    {d: "public void printInfo()", override:true, c: 'super.printInfo();\nSystem.out.println("Water:" + water);', a: "log", r: "void"}
+                ]
+            },
+            MonsterTruck: {
+                parent: "Truck", level: 'l2', color: "#9333ea",
+                fields: ["private int tireSize", "private String sponsor", "private int crushCount"],
+                methods: [
+                    {d: "public void jump()", c: 'System.out.println("Flying!");', a: "jump", r: "void"},
+                    {d: "public void crushCar()", c: 'System.out.println("CRUNCH!");', a: "crush", r: "void"},
+                    {d: "public void roar()", c: 'System.out.println("ROAR!");', a: "honkBig", r: "void"},
+                    {d: "public void spinDonut()", c: 'System.out.println("Spinning");', a: "spin", r: "void"},
+                    {d: "public void driveOffRoad()", c: 'System.out.println("Bumpy");', a: "shake", r: "void"},
+                    {d: "public void popWheelie()", c: 'System.out.println("Front up!");', a: "ladderUp", r: "void"},
+                    {d: "public void igniteFlames()", c: 'System.out.println("Fire!");', a: "pulse", r: "void"},
+                    {d: "public void wave()", c: 'System.out.println("Hello!");', a: "log", r: "void"},
+                    {d: "public int getTireSize()", c: 'return 66;', a: "log", r: "int"},
+                    {d: "public void printInfo()", override:true, c: 'super.printInfo();\nSystem.out.println("Sponsor:" + sponsor);', a: "log", r: "void"}
+                ]
+            },
+            Yacht: {
+                parent: "Boat", level: 'l2', color: "#f8fafc",
+                fields: ["private boolean party", "private int crew", "private int cabins"],
+                methods: [
+                    {d: "public void hostParty()", c: 'System.out.println("Music ON");', a: "dance", r: "void"},
+                    {d: "public void drive()", override:true, c: 'System.out.println("Cruising...");', a: "drive", r: "void"},
+                    {d: "public void serveDrinks()", c: 'System.out.println("Champagne");', a: "log", r: "void"},
+                    {d: "public void landHelicopter()", c: 'System.out.println("Landing...");', a: "squash", r: "void"},
+                    {d: "public void deployJetSki()", c: 'System.out.println("Splash!");', a: "jump", r: "void"},
+                    {d: "public void sunBathe()", c: 'System.out.println("Relaxing");', a: "log", r: "void"},
+                    {d: "public void callCaptain()", c: 'System.out.println("Aye aye");', a: "log", r: "void"},
+                    {d: "public void turnOnLights()", c: 'System.out.println("Glowing");', a: "pulse", r: "void"},
+                    {d: "public int countGuests()", c: 'return 50;', a: "log", r: "int"},
+                    {d: "public void printInfo()", override:true, c: 'super.printInfo();\nSystem.out.println("Cabins:" + cabins);', a: "log", r: "void"}
+                ]
+            },
+            Submarine: {
+                parent: "Boat", level: 'l2', color: "#334155",
+                fields: ["private int depth", "private int oxygen", "private boolean nuclear"],
+                methods: [
+                    {d: "public void dive()", c: 'this.depth += 50;', a: "dive", r: "void"},
+                    {d: "public void surface()", c: 'this.depth = 0;', a: "surface", r: "void"},
+                    {d: "public void sonarPing()", c: 'System.out.println("PING!");', a: "pulse", r: "void"},
+                    {d: "public void launchTorpedo()", c: 'System.out.println("Whoosh!");', a: "moveFast", r: "void"},
+                    {d: "public void periscopeUp()", c: 'System.out.println("Looking...");', a: "ladderUp", r: "void"},
+                    {d: "public void periscopeDown()", c: 'System.out.println("Hiding...");', a: "ladderDown", r: "void"},
+                    {d: "public void silentRun()", c: 'System.out.println("Shhh...");', a: "moveSlow", r: "void"},
+                    {d: "public void openHatch()", c: 'System.out.println("No!");', a: "shake", r: "void"},
+                    {d: "public int getDepth()", c: 'return this.depth;', a: "log", r: "int"},
+                    {d: "public void printInfo()", override:true, c: 'super.printInfo();\nSystem.out.println("Depth:" + depth);', a: "log", r: "void"}
+                ]
+            }
+        };
+
+        let currentClass = "Vehicle";
+        let state = {
+            x: 0, y: 0, angle: 0, scaleY: 1,
+            lightColor: null, bedAngle: 0, ladderH: 0,
+            subDepth: 0, animFrame: 0,
+            driving: false
+        };
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const overlay = document.getElementById('overlay');
+
+        function loop() {
+            updatePhysics();
+            draw();
+            state.animFrame++;
+            requestAnimationFrame(loop);
+        }
+
+        function updatePhysics() {
+            if(state.driving) {
+                state.x += 2;
+                if(state.x > 350) state.x = -350;
+            } else {
+                if(state.x > 0) state.x -= 2;
+                if(state.x < 0) state.x += 2;
+            }
+            
+            const isBoat = ["Boat", "Yacht", "Submarine"].includes(currentClass);
+            if(isBoat) {
+                state.y = Math.sin(state.animFrame * 0.05) * 5 + state.subDepth;
+            } else {
+                state.y = state.driving ? (Math.random()-0.5)*2 : 0;
+            }
+        }
+
+        function drawWaves() {
+            ctx.save();
+            ctx.translate(0, 30);
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.6)"; 
+            ctx.lineWidth = 2;
+
+            for(let layer = 0; layer < 3; layer++) {
+                ctx.beginPath();
+                for(let x = -300; x < 300; x+=10) {
+                    let y = Math.sin((x + state.animFrame * 2 + (layer * 50)) * 0.02) * 10 + (layer * 10);
+                    if(x === -300) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function draw() {
+            ctx.clearRect(0,0,600,300);
+            ctx.save();
+            ctx.translate(300+state.x, 150+state.y);
+            ctx.scale(1.5, 1.5 * state.scaleY); 
+            ctx.rotate(state.angle * Math.PI/180);
+
+            const color = schema[currentClass].color;
+            ctx.fillStyle = color;
+
+            const isBoat = ["Boat", "Yacht", "Submarine"].includes(currentClass);
+            if(isBoat) {
+                drawWaves();
+                drawBoat(currentClass, color);
+            } else {
+                drawLandVehicle(currentClass, color);
+            }
+            ctx.restore();
+            
+            if(state.subDepth > 0) {
+                ctx.fillStyle="rgba(30, 64, 175, 0.4)";
+                ctx.fillRect(0, 150, 600, 150);
+            }
+        }
+
+        function drawLandVehicle(type, color) {
+            const drawWheel = (x) => {
+                ctx.fillStyle="#222"; ctx.beginPath(); ctx.arc(x, 30, 12, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle="#555"; ctx.beginPath(); ctx.arc(x, 30, 6, 0, Math.PI*2); ctx.fill();
+            };
+
+            if(type.includes('Truck') || type==='FireTruck' || type==='MonsterTruck') {
+                ctx.fillStyle = color; ctx.fillRect(30, -30, 40, 50);
+                ctx.save();
+                ctx.translate(-20, 20);
+                ctx.rotate(-state.bedAngle * Math.PI/180);
+                if(type === 'FireTruck') {
+                    ctx.fillStyle = "#b91c1c"; ctx.fillRect(-60, -50, 80, 50);
+                    ctx.strokeStyle = "#ccc"; ctx.lineWidth=3; 
+                    ctx.beginPath(); ctx.moveTo(-40, -50); ctx.lineTo(-10, -50-state.ladderH); ctx.stroke();
+                } else {
+                    ctx.fillStyle = "#555"; ctx.fillRect(-60, -50, 80, 50);
+                }
+                ctx.restore();
+                
+                if(type === 'MonsterTruck') {
+                     ctx.fillStyle="#222"; ctx.beginPath(); ctx.arc(-40, 40, 20, 0, Math.PI*2); ctx.fill();
+                     ctx.beginPath(); ctx.arc(50, 40, 20, 0, Math.PI*2); ctx.fill();
+                } else {
+                    drawWheel(-40); drawWheel(50);
+                }
+
+            } else {
+                ctx.fillStyle = color; ctx.fillRect(-50, 0, 100, 25);
+                ctx.beginPath(); ctx.moveTo(-40, 0); ctx.lineTo(-30, -20); ctx.lineTo(30, -20); ctx.lineTo(40, 0); ctx.fill();
+                if(type==='RacingCar') {
+                    ctx.fillStyle="#111"; ctx.fillRect(-60, -5, 10, 20);
+                }
+                drawWheel(-30); drawWheel(30);
+            }
+
+            if(state.lightColor) {
+                ctx.fillStyle = state.lightColor;
+                ctx.beginPath(); ctx.arc(0, -25, 5, 0, Math.PI*2); ctx.fill();
+            }
+        }
+
+        function drawBoat(type, color) {
+            ctx.fillStyle = color;
+            if(type === 'Submarine') {
+                ctx.beginPath(); ctx.ellipse(0, 0, 70, 20, 0, 0, Math.PI*2); ctx.fill();
+                ctx.fillRect(-10, -35, 20, 15);
+                if(state.ladderH > 0) { 
+                    ctx.strokeStyle="#333"; ctx.lineWidth=2; 
+                    ctx.beginPath(); ctx.moveTo(0,-35); ctx.lineTo(0,-55); ctx.lineTo(10,-55); ctx.stroke();
+                }
+            } else {
+                ctx.beginPath(); ctx.moveTo(-60, 10); ctx.lineTo(-50, 40); ctx.lineTo(50, 40); ctx.lineTo(70, 10); ctx.fill();
+                if(type === 'Yacht') {
+                    ctx.fillStyle = "#fff"; ctx.fillRect(-30, -20, 40, 30);
+                } else {
+                    ctx.fillStyle = "#ccc"; ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(30, 0); ctx.lineTo(0, 0); ctx.fill();
+                    ctx.fillStyle = "#000"; ctx.fillRect(0, -30, 2, 30);
+                }
+                if(state.bedAngle > 0) { 
+                    ctx.strokeStyle="#111"; ctx.beginPath(); ctx.moveTo(60, 10); ctx.lineTo(60, 60); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(60, 65, 5, 0, Math.PI, false); ctx.stroke();
+                }
+            }
+        }
+
+        function runAction(action, text) {
+            overlay.innerText = text.split('(')[0] + "()";
+            overlay.style.opacity = 1;
+            setTimeout(() => overlay.style.opacity = 0, 800);
+
+            if(action === 'drive' || action === 'moveFast') state.driving = !state.driving;
+            if(action === 'stop') state.driving = false;
+            if(action === 'moveSlow') { state.driving=true; setTimeout(()=>state.driving=false, 1000); }
+            
+            if(action === 'honk') { state.scaleY = 1.2; setTimeout(()=>state.scaleY=1, 200); }
+            if(action === 'honkBig') { state.scaleY = 1.4; setTimeout(()=>state.scaleY=1, 300); }
+            
+            if(action === 'turnL') { state.angle = -10; setTimeout(()=>state.angle=0, 500); }
+            if(action === 'turnR') { state.angle = 10; setTimeout(()=>state.angle=0, 500); }
+            if(action === 'spin') { state.angle = 360; setTimeout(()=>state.angle=0, 1000); }
+            
+            if(action === 'shake') { state.y+=5; setTimeout(()=>state.y-=5, 100); }
+            if(action === 'jump') { state.y-=40; setTimeout(()=>state.y+=40, 500); }
+            
+            if(action === 'siren') { 
+                let iv = setInterval(()=> state.lightColor = state.lightColor==='red'?'blue':'red', 100);
+                setTimeout(()=>{clearInterval(iv); state.lightColor=null;}, 2000);
+            }
+            if(action === 'pulse') { state.lightColor='white'; setTimeout(()=>state.lightColor=null, 500); }
+            
+            if(action === 'dump') { state.bedAngle=45; setTimeout(()=>state.bedAngle=0, 1000); }
+            if(action === 'ladderUp') state.ladderH=30;
+            if(action === 'ladderDown') state.ladderH=0;
+            
+            if(action === 'dive') state.subDepth=100;
+            if(action === 'surface') state.subDepth=0;
+            if(action === 'anchor') state.bedAngle=1; 
+            if(action === 'dance') {
+                let iv = setInterval(()=> {state.x += (Math.random()-0.5)*10; state.angle=(Math.random()-0.5)*10}, 100);
+                setTimeout(()=>{clearInterval(iv); state.x=0; state.angle=0;}, 1500);
+            }
+            
+            // Play Sound
+            playSound(action, currentClass);
+        }
+
+        function loadClass(name) {
+            currentClass = name;
+            state = {x:0, y:0, angle:0, scaleY:1, lightColor:null, bedAngle:0, ladderH:0, subDepth:0, animFrame:0, driving:false};
+            
+            renderCode(name);
+            renderControls(name);
+            renderUML(); 
+            
+            document.getElementById('stageTitle').innerText = name;
+            document.getElementById('filename').innerText = name + ".java";
+        }
+
+        function renderCode(name) {
+            const data = schema[name];
+            let code = `// ${name}.java\n`;
+            
+            // Add Enum definition for Vehicle
+            if(name === 'Vehicle') {
+                code += `<span class="kw">public enum</span> <span class="type">FuelType</span> { GAS, DIESEL, ELECTRIC }\n\n`;
+            }
+            
+            code += `<span class="kw">public class</span> <span class="type">${name}</span>`;
+            if(data.parent) code += ` <span class="kw">extends</span> <span class="type">${data.parent}</span>`;
+            code += ` {\n\n`;
+
+            data.fields.forEach(f => {
+                const parts = f.split(" ");
+                code += `    <span class="kw">${parts[0]}</span> <span class="type">${parts[1]}</span> <span class="field">${parts[2]}</span>;\n`;
+            });
+            code += `\n`;
+
+            // --- CONSTRUCTOR GENERATION (CUSTOM PER CLASS) ---
+            code += `    <span class="comm">/* ===== בנאי ===== */</span>\n`;
+            
+            if(name === 'Vehicle') {
+                code += `    <span class="kw">public</span> <span class="type">Vehicle</span>(int id, String model, FuelType fuel) {\n`;
+                code += `        <span class="kw">this</span>.id = id;\n`;
+                code += `        <span class="kw">this</span>.model = model;\n`;
+                code += `        <span class="kw">this</span>.fuel = fuel;\n`;
+                code += `    }\n\n`;
+            } 
+            else if (name === 'Car') {
+                code += `    <span class="kw">public</span> <span class="type">Car</span>(int id, String model, int doors, boolean isSedan, boolean acOn) {\n`;
+                code += `        <span class="kw">super</span>(id, model, FuelType.GAS);\n`;
+                code += `        <span class="kw">this</span>.doors = doors;\n`;
+                code += `        <span class="kw">this</span>.isSedan = isSedan;\n`;
+                code += `        <span class="kw">this</span>.acOn = acOn;\n`;
+                code += `    }\n\n`;
+            }
+            else if (name === 'Truck') {
+                code += `    <span class="kw">public</span> <span class="type">Truck</span>(int id, String model, double load, int axles, boolean trailer) {\n`;
+                code += `        <span class="kw">super</span>(id, model, FuelType.DIESEL);\n`;
+                code += `        <span class="kw">this</span>.load = load;\n`;
+                code += `        <span class="kw">this</span>.axles = axles;\n`;
+                code += `        <span class="kw">this</span>.trailer = trailer;\n`;
+                code += `    }\n\n`;
+            }
+            else if (name === 'Boat') {
+                code += `    <span class="kw">public</span> <span class="type">Boat</span>(int id, String model, double draft, boolean hasSails, boolean anchor) {\n`;
+                code += `        <span class="kw">super</span>(id, model, FuelType.DIESEL);\n`;
+                code += `        <span class="kw">this</span>.draft = draft;\n`;
+                code += `        <span class="kw">this</span>.hasSails = hasSails;\n`;
+                code += `        <span class="kw">this</span>.anchor = anchor;\n`;
+                code += `    }\n\n`;
+            }
+            // Level 2 Classes (Example for specific arguments)
+            else if (name === 'Tesla') {
+                code += `    <span class="kw">public</span> <span class="type">Tesla</span>(int id, String model, int battery, String version, boolean autoPilot) {\n`;
+                code += `        <span class="kw">super</span>(id, model, 4, true, true);\n`;
+                code += `        <span class="kw">this</span>.battery = battery;\n`;
+                code += `        <span class="kw">this</span>.version = version;\n`;
+                code += `        <span class="kw">this</span>.autoPilot = autoPilot;\n`;
+                code += `    }\n\n`;
+            }
+            else if (name === 'RacingCar') {
+                code += `    <span class="kw">public</span> <span class="type">RacingCar</span>(int id, String model, boolean nitro, int spoilerSize, double lapTime) {\n`;
+                code += `        <span class="kw">super</span>(id, model, 2, false, false);\n`;
+                code += `        <span class="kw">this</span>.nitro = nitro;\n`;
+                code += `        <span class="kw">this</span>.spoilerSize = spoilerSize;\n`;
+                code += `        <span class="kw">this</span>.lapTime = lapTime;\n`;
+                code += `    }\n\n`;
+            }
+            else if (name === 'FireTruck') {
+                code += `    <span class="kw">public</span> <span class="type">FireTruck</span>(int id, String model, int water, boolean sirenOn, int hoseLen) {\n`;
+                code += `        <span class="kw">super</span>(id, model, 5000, 3, false);\n`;
+                code += `        <span class="kw">this</span>.water = water;\n`;
+                code += `        <span class="kw">this</span>.sirenOn = sirenOn;\n`;
+                code += `        <span class="kw">this</span>.hoseLen = hoseLen;\n`;
+                code += `    }\n\n`;
+            }
+            else if (name === 'MonsterTruck') {
+                code += `    <span class="kw">public</span> <span class="type">MonsterTruck</span>(int id, String model, int tireSize, String sponsor, int crushCount) {\n`;
+                code += `        <span class="kw">super</span>(id, model, 2000, 2, false);\n`;
+                code += `        <span class="kw">this</span>.tireSize = tireSize;\n`;
+                code += `        <span class="kw">this</span>.sponsor = sponsor;\n`;
+                code += `        <span class="kw">this</span>.crushCount = crushCount;\n`;
+                code += `    }\n\n`;
+            }
+            else if (name === 'Yacht') {
+                code += `    <span class="kw">public</span> <span class="type">Yacht</span>(int id, String model, boolean party, int crew, int cabins) {\n`;
+                code += `        <span class="kw">super</span>(id, model, 3.5, false, true);\n`;
+                code += `        <span class="kw">this</span>.party = party;\n`;
+                code += `        <span class="kw">this</span>.crew = crew;\n`;
+                code += `        <span class="kw">this</span>.cabins = cabins;\n`;
+                code += `    }\n\n`;
+            }
+            else if (name === 'Submarine') {
+                code += `    <span class="kw">public</span> <span class="type">Submarine</span>(int id, String model, int depth, int oxygen, boolean nuclear) {\n`;
+                code += `        <span class="kw">super</span>(id, model, 10.0, false, false);\n`;
+                code += `        <span class="kw">this</span>.depth = depth;\n`;
+                code += `        <span class="kw">this</span>.oxygen = oxygen;\n`;
+                code += `        <span class="kw">this</span>.nuclear = nuclear;\n`;
+                code += `    }\n\n`;
+            }
+
+            let voids = data.methods.filter(m => m.r === 'void');
+            let returns = data.methods.filter(m => m.r !== 'void');
+
+            if(voids.length > 0) code += `    <span class="comm">/* ===== פעולות ===== */</span>\n`;
+            voids.forEach(m => {
+                const methodId = 'code-' + m.d.split(' ')[2].split('(')[0];
+                if(m.override) code += `    <span class="anno">@Override</span>\n`;
+                code += `    <div id="${methodId}" class="code-method">${m.d.replace(/(\w+)\(/, '<span class="mth">$1</span>(')} {\n`;
+                code += `        ${m.c}\n    }</div>\n\n`;
+            });
+
+            if(returns.length > 0) code += `    <span class="comm">/* ===== שאילתות ===== */</span>\n`;
+            returns.forEach(m => {
+                const methodId = 'code-' + m.d.split(' ')[2].split('(')[0];
+                code += `    <div id="${methodId}" class="code-method">${m.d.replace(/(\w+)\(/, '<span class="mth">$1</span>(')} {\n`;
+                code += `        ${m.c}\n    }</div>\n\n`;
+            });
+
+            code += `}`;
+            document.getElementById('codeView').innerHTML = code;
+        }
+
+        // Updated function to handle the glow effect
+        function renderControls(name) {
+            const container = document.getElementById('btnContainer');
+            container.innerHTML = '';
+            schema[name].methods.forEach(m => {
+                const btn = document.createElement('div');
+                const cleanName = m.d.split(' ')[2].split('(')[0]; 
+                
+                btn.className = m.r === 'void' ? 'btn btn-void' : 'btn btn-return';
+                btn.innerText = cleanName + "()";
+                
+                // Add the click handler with the glow logic
+                btn.onclick = function() {
+                    // Remove glow from any other button
+                    document.querySelectorAll('.btn').forEach(b => b.classList.remove('btn-glowing'));
+                    
+                    // Add glow to this button
+                    this.classList.add('btn-glowing');
+                    
+                    // Remove glow after 1s
+                    setTimeout(() => this.classList.remove('btn-glowing'), 1000);
+                    
+                    // Highlight the code block
+                    const codeBlock = document.getElementById('code-' + cleanName);
+                    if(codeBlock) {
+                        codeBlock.classList.add('code-highlight');
+                        setTimeout(() => codeBlock.classList.remove('code-highlight'), 1000);
+                    }
+
+                    runAction(m.a, m.d);
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function buildTree(rootName) {
+            const data = schema[rootName];
+            const isActive = (rootName === currentClass) ? 'active' : '';
+            
+            const fieldsHTML = data.fields.map(f => `- ${f.split(' ')[2]}`).join('<br>');
+            // FIX: Show ALL methods, not just first 3
+            const methodsHTML = data.methods.map(m => `+ ${m.d.split(' ')[2].split('(')[0]}()`).join('<br>');
+
+            let html = `<li>`;
+            html += `
+                <div class="uml-card ${isActive}" onclick="loadClass('${rootName}')">
+                    <div class="uml-head ${data.level}">${rootName}</div>
+                    <div class="uml-body">${fieldsHTML}</div>
+                    <div class="uml-body">${methodsHTML}</div>
+                </div>
+            `;
+
+            const children = Object.keys(schema).filter(k => schema[k].parent === rootName);
+            if (children.length > 0) {
+                html += `<ul>`;
+                children.forEach(c => html += buildTree(c));
+                html += `</ul>`;
+            }
+            html += `</li>`;
+            return html;
+        }
+
+        function renderUML() {
+            document.getElementById('umlRoot').innerHTML = `<ul>${buildTree('Vehicle')}</ul>`;
+        }
+
+        loadClass('Vehicle');
+        loop();
+
+    </script>
+</body>
+</html>
